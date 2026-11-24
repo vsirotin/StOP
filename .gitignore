@@ -96,14 +96,13 @@ kotlin/kotlin-stop/bin/
 .env.development.local
 .env.test.local
 .env.production.local
-.gitignore
 
 # Issues
 ISSUES/
-ts/ts-stop/lib/
+ts/*/lib/
+ts/*/.angular/
 TMP/
 docs/Tutorial/Z_turnstile-fa.json
-.gitignore
 docs/Tutorial/Z_06-StOP-SFSM-Definition.md
 docs/Tutorial/Z_05-StOP-The-Simplest-FA.md
 commit-text-proposal.txt

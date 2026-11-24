@@ -1,5 +1,9 @@
 # StOP Library (`@vsirotin/ts-stop`) — Release notes
 
+## Version: 3.15.0 build 117
+feat: History target `<<<n` (go back n transitions) with a bounded history of stack configurations, option `SfsmOptions.historyDepth`, validator rule 15 (Refs #4, #5).
+fix: `VERSION` / `LIB_VERSION` equal the version of the package (3.14.1 reported 3.14.0); new test checks all version carriers.
+
 ## Version: 3.14.1 build 116
 doc: README.md and DEVELOPMENT.md updated.
 

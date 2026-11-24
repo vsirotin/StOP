@@ -53,9 +53,16 @@ To publish:
 
 are passing with the new version of the library.
 
-3. Update the version in `package.json` and commit the change.
+3. Update the version in `package.json`, `package-lock.json`, `version.json` and `src/version.ts` (`test/version.test.ts`
+checks that they are equal) and commit the change.
 
-4. Publish the package to npm:
+4. Build from scratch (`lib/` is not in git, `npm publish` takes what is there) and check the version and the files:
+
+```bash
+npm run clean && npm run build && npm publish --dry-run
+```
+
+5. Publish the package to npm:
 
 ```bash
 npm publish --access public

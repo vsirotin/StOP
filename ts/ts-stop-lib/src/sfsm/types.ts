@@ -83,6 +83,14 @@ export interface SfsmOptions {
      * value as its from-state, so it is safe to leave at the default.
      */
     jokerState?: string;
+    /**
+     * Number of stack configurations the engine remembers for the history
+     * target "<<<n" (go back n transitions). Before every transition that
+     * changes the stack, the configuration before it is recorded; when the
+     * history is full, the oldest entry is dropped.
+     * Default: 10.
+     */
+    historyDepth?: number;
 }
 
 /**
