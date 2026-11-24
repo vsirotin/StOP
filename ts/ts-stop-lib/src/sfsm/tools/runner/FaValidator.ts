@@ -1,10 +1,11 @@
 import { FaDefinition, FaNode, Transition } from '../../types';
+import { parseHistoryTarget } from '../../historyTarget';
 
 /**
  * Describes a single validation issue found during FA validation.
  */
 export interface IValidationIssue {
-    /** The rule number that was violated (1–14). */
+    /** The rule number that was violated (1–15). */
     rule: number;
     /** Severity: 'error' (must fix) or 'warning' (advisory). */
     type: 'error' | 'warning';
@@ -71,6 +72,7 @@ interface FaInfo {
  *  12.  Each transition's target state exists in the same FA or is a sub-FA name (E)
  *  13.  Each sub-FA is referenced by at least one of its parent's transitions (W)
  *  14.  No unreachable states (states never referenced as a target) (W)
+ *  15.  A target starting with "<<<" is a valid history target: "<<<" or "<<<n" with n >= 1 (E)
  */
 export class FaValidator {
 
@@ -352,6 +354,15 @@ export class FaValidator {
                     if (!info.subFaNames.has(from)) {
                         warnings.push(this.makeWarn(14, `FA "${name}": state "${from}" is never reached (not a target of any transition).`, name, this.transToString(t)));
                     }
+                }
+            }
+        }
+
+        // ── Rule 15: History targets are well-formed ────────────────────────
+        for (const [name, info] of faIndex) {
+            for (const t of info.transitions) {
+                if (parseHistoryTarget(t[2]) === null) {
+                    errors.push(this.makeError(15, `FA "${name}": malformed history target "${t[2]}" (expected "<<<" or "<<<n" with n >= 1).`, name, this.transToString(t)));
                 }
             }
         }

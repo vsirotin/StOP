@@ -1,6 +1,7 @@
 import { FaDefinition, LogEntry, SfsmOptions } from './types';
 import { ICommandReceiver, ISignalReceiver } from './interfaces';
 import { FaResolver } from './tools/FaResolver';
+import { parseHistoryTarget } from './historyTarget';
 
 interface StackFrame {
     faName: string;
@@ -34,11 +35,24 @@ interface StackFrame {
  * ".E_" (e.g. "TS.E_ok"). Both forms are recognised everywhere and may be
  * freely mixed across FAs; see Tutorial.md §8.1 for when to use the
  * namespaced form.
+ *
+ * History target: a transition with the target "<<<n" ("<<<" = "<<<1") goes
+ * back n transitions. Before every transition that changes the stack, the
+ * engine records the stack configuration before it (all frames with their
+ * active states) in a bounded history (SfsmOptions.historyDepth, default 10).
+ * "<<<n" restores the configuration recorded n transitions back and removes
+ * those n entries; the signal is not forwarded, the transition's command is
+ * sent. Too little history, or a configuration whose frames below the matched
+ * frame differ from the current ones, is handled like a missing transition.
+ * Typical use: return to the interrupted state after an interruption handled
+ * by an ancestor FA (e.g. ["X:Renewing", "renewed", "<<<"]).
  */
 export class Sfsm implements ISignalReceiver {
 
     private resolver: FaResolver | null = null;
     private stack: StackFrame[] = [];
+    /** Stack configurations before the last transitions (oldest first). */
+    private history: StackFrame[][] = [];
     private commandReceiver: ICommandReceiver | null = null;
     private options: SfsmOptions;
     private log: LogEntry[] = [];
@@ -55,7 +69,8 @@ export class Sfsm implements ISignalReceiver {
             byMissingData: options.byMissingData ?? 'error',
             byMissingTransition: options.byMissingTransition ?? 'error',
             jokerSignal: options.jokerSignal ?? '*',
-            jokerState: options.jokerState ?? '*'
+            jokerState: options.jokerState ?? '*',
+            historyDepth: options.historyDepth ?? 10
         };
 
         if (model) {
@@ -78,6 +93,7 @@ export class Sfsm implements ISignalReceiver {
         this.resolver = new FaResolver(definition);
         const rootName = this.resolver.getRootName();
         this.stack = [{ faName: rootName, currentState: this.resolver.get(rootName).entryState }];
+        this.history = [];
         this.log = [];
         this.processing = false;
         this.signalQueue = [];
@@ -191,11 +207,27 @@ export class Sfsm implements ISignalReceiver {
 
         const { frameIndex, toState, command } = result;
 
+        // Rule 6 — history target "<<<n"
+        const historySteps = parseHistoryTarget(toState);
+        if (historySteps === null) {
+            throw new Error(`SFSM: malformed history target "${toState}" (expected "<<<" or "<<<n" with n >= 1)`);
+        }
+        if (historySteps !== undefined) {
+            this.applyHistoryTarget(signal, data, frameIndex, toState, historySteps, command);
+            return;
+        }
+
         // Capture stack state BEFORE any structural changes
         const stackBefore = this.getCurrentStack();
         const stateBefore = this.stack[frameIndex].currentState;
         // Bubble-up: signal was handled by an ancestor FA, not the head
         const bubbledUp = frameIndex < this.stack.length - 1;
+
+        // Rule 6 — remember the configuration before a transition that changes the stack
+        const matchedFa = this.resolver!.get(this.stack[frameIndex].faName);
+        if (bubbledUp || toState !== stateBefore || matchedFa.subFaNames.has(toState) || this.isExitState(toState)) {
+            this.recordHistory();
+        }
 
         // Rule 2.2.2.1 — pop frames above the matched FA
         if (bubbledUp) {
@@ -209,21 +241,7 @@ export class Sfsm implements ISignalReceiver {
         const rule = bubbledUp ? '2.2.2.1' : '2.1';
 
         // Rule 2.1.1 — send command if present
-        let sentCommand: string | undefined;
-        let commandName: string | undefined;
-        let receiver: string | undefined;
-
-        if (command) {
-            sentCommand = command;
-            const meta = this.resolveCommandMeta(frameIndex, command);
-            commandName = meta?.name;
-            receiver = meta?.receiver;
-            const commandData = command.endsWith('$') ? data : undefined;
-            if (command.endsWith('$') && data === undefined) {
-                this.handleMissingData(signal, command);
-            }
-            this.commandReceiver?.receiveCommand(command, commandData);
-        }
+        const { commandName, receiver } = this.sendCommand(frameIndex, signal, command, data);
 
         const logEntry: LogEntry = {
             step: this.log.length + 1,
@@ -236,15 +254,14 @@ export class Sfsm implements ISignalReceiver {
             newStack: this.getCurrentStack(),
             newState: toState,
             newStateName: this.resolveStateMeta(frameIndex, toState)?.name,
-            command: sentCommand,
+            command,
             commandName,
             receiver
         };
         this.log.push(logEntry);
 
         // Rule 4: new state is itself a sub-FA — push it
-        const headFa = this.resolver!.get(this.stack[frameIndex].faName);
-        if (headFa.subFaNames.has(toState)) {
+        if (matchedFa.subFaNames.has(toState)) {
             this.stack.push({ faName: toState, currentState: this.resolver!.get(toState).entryState });
             this.applySignal(signal, data);  // forward signal to sub-FA
             return;
@@ -261,6 +278,92 @@ export class Sfsm implements ISignalReceiver {
                 this.applySignal(signal, data);
             }
         }
+    }
+
+    /**
+     * Rule 6: restores the stack configuration recorded `steps` transitions
+     * back, removes those entries from the history and sends the command.
+     * The signal is not forwarded. Too little history, or a configuration
+     * whose frames below the matched frame differ from the current ones,
+     * is handled like a missing transition.
+     */
+    private applyHistoryTarget(
+        signal: string, data: unknown, frameIndex: number, toState: string, steps: number, command?: string
+    ): void {
+        const snapshot = this.history.length >= steps ? this.history[this.history.length - steps] : undefined;
+        if (!snapshot) {
+            this.handleMissingTransition(signal, `history target "${toState}" needs ${steps} recorded transition(s), ${this.history.length} available`);
+            return;
+        }
+        if (!this.hasSameFramesBelow(snapshot, frameIndex)) {
+            this.handleMissingTransition(signal, `history target "${toState}" leads to stack ${snapshot.map(f => f.faName).join('>')}, which differs below FA "${this.stack[frameIndex].faName}"`);
+            return;
+        }
+
+        const stackBefore = this.getCurrentStack();
+        const stateBefore = this.stack[frameIndex].currentState;
+        const stateNameBefore = this.resolveStateMeta(frameIndex, stateBefore)?.name;
+
+        this.history.splice(this.history.length - steps);
+        this.stack = snapshot.map(f => ({ ...f }));
+
+        const { commandName, receiver } = this.sendCommand(frameIndex, signal, command, data);
+        const headIndex = this.stack.length - 1;
+        this.log.push({
+            step: this.log.length + 1,
+            stack: stackBefore,
+            state: stateBefore,
+            stateName: stateNameBefore,
+            signal,
+            signalName: this.resolveSignalMeta(headIndex, signal)?.name,
+            rule: '6',
+            newStack: this.getCurrentStack(),
+            newState: this.getHeadState(),
+            newStateName: this.resolveStateMeta(headIndex, this.getHeadState())?.name,
+            command,
+            commandName,
+            receiver
+        });
+    }
+
+    /** True if `snapshot` has the frames of the current stack below `frameIndex` and the same FA at it. */
+    private hasSameFramesBelow(snapshot: StackFrame[], frameIndex: number): boolean {
+        if (snapshot.length <= frameIndex || snapshot[frameIndex].faName !== this.stack[frameIndex].faName) {
+            return false;
+        }
+        for (let i = 0; i < frameIndex; i++) {
+            if (snapshot[i].faName !== this.stack[i].faName || snapshot[i].currentState !== this.stack[i].currentState) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Records the current stack configuration; drops the oldest beyond historyDepth. */
+    private recordHistory(): void {
+        const depth = this.options.historyDepth ?? 10;
+        if (depth <= 0) return;
+        this.history.push(this.stack.map(f => ({ ...f })));
+        if (this.history.length > depth) {
+            this.history.shift();
+        }
+    }
+
+    /**
+     * Rule 2.1.1: sends the command of a transition, if any.
+     * Data is passed only to commands ending with "$".
+     */
+    private sendCommand(
+        frameIndex: number, signal: string, command: string | undefined, data: unknown
+    ): { commandName?: string; receiver?: string } {
+        if (!command) return {};
+        const meta = this.resolveCommandMeta(frameIndex, command);
+        const commandData = command.endsWith('$') ? data : undefined;
+        if (command.endsWith('$') && data === undefined) {
+            this.handleMissingData(signal, command);
+        }
+        this.commandReceiver?.receiveCommand(command, commandData);
+        return { commandName: meta?.name, receiver: meta?.receiver };
     }
 
     // ── Meta resolution helpers ──────────────────────────────────────────────
@@ -297,9 +400,10 @@ export class Sfsm implements ISignalReceiver {
 
     // ── Policy handlers ──────────────────────────────────────────────────────
 
-    private handleMissingTransition(signal: string): void {
+    private handleMissingTransition(signal: string, reason?: string): void {
         const policy = this.options.byMissingTransition ?? 'error';
-        const msg = `SFSM: no transition for signal "${signal}" in state "${this.getHeadState()}" (FA: ${this.getCurrentStack().join('>')})`;
+        const msg = `SFSM: no transition for signal "${signal}" in state "${this.getHeadState()}" (FA: ${this.getCurrentStack().join('>')})`
+            + (reason ? `: ${reason}` : '');
         if (policy === 'error') throw new Error(msg);
         if (policy === 'log_warning') console.warn(msg);
         // 'ignore': do nothing
