@@ -133,6 +133,49 @@ export class Sfsm implements ISignalReceiver {
         return this.stack[this.stack.length - 1].currentState;
     }
 
+    /**
+     * Returns the signals that the current stack accepts: the signals of the
+     * rows from the active state of each frame (or from the joker state),
+     * head FA first, then its ancestors, each signal once. The joker signal
+     * itself is not listed.
+     */
+    getAcceptedSignals(): string[] {
+        throw new Error('Sfsm.getAcceptedSignals: not implemented');
+    }
+
+    // ── Internal API of BehaviourInjector ──────────────────────────────────
+
+    /**
+     * @internal Used by BehaviourInjector; not part of the public API.
+     * The definition in force (the one loaded, or the last one replaced).
+     */
+    getDefinition(): FaDefinition {
+        throw new Error('Sfsm.getDefinition: not implemented');
+    }
+
+    /**
+     * @internal Used by BehaviourInjector; not part of the public API.
+     * The command receiver set by setCommandReceiver, or null.
+     */
+    getCommandReceiver(): ICommandReceiver | null {
+        throw new Error('Sfsm.getCommandReceiver: not implemented');
+    }
+
+    /**
+     * @internal Used by BehaviourInjector; not part of the public API.
+     * Replaces the definition of the running engine; the stack, the history,
+     * the log and the signal queue are kept. The caller checks that the
+     * frames of the stack exist in the new definition.
+     * @param clearHistory Clear the history instead of keeping it.
+     * @returns The history entries ("<FA>:<state>") whose FA does not exist
+     *   in the new definition, or whose state is neither a from-state nor a
+     *   target of a row of that FA; each once, in the order of the history.
+     * @throws Error when called while a signal is processed.
+     */
+    replaceDefinition(definition: FaDefinition, clearHistory: boolean): string[] {
+        throw new Error('Sfsm.replaceDefinition: not implemented');
+    }
+
     // ── Core engine ─────────────────────────────────────────────────────────
 
     private processSignal(signal: string, data?: unknown): void {

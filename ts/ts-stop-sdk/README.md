@@ -10,7 +10,7 @@ This package contains the developer-facing content of the StOP SDK, and depends 
 
 ## What's included
 
-- **Tutorial** (`tutorial/`) — 5 chapters
+- **Tutorial** (`tutorial/`) — 6 chapters
 - **AI-agent skills** (`ai/skills/`) — 3 skills
 - **CLI tools** (Node.js, `scripts/`)
   - reduce-fa, merge-fas, merge-fas-from-dir, update-fa, run-fa, validate-fa,

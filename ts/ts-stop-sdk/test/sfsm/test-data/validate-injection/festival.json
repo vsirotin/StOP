@@ -1,0 +1,18 @@
+{
+  "replacements": [
+    {
+      "fa": "CheckCoin",
+      "substitutable": ["checking-weight", "weight-bad", "E_Rejected"],
+      "substitute": [
+        ["checking-weight", "weight-bad", "FE:reading-chip", "FE.read-chip"],
+        ["FE:reading-chip", "coin-ok",    "E_OK",            "FE.welcome$"],
+        ["FE:reading-chip", "form-bad",   "E_Rejected",      "FE.reject-chip"]
+      ]
+    }
+  ],
+  "sfsm-commands": [
+    ["FE.read-chip",   [["display", "Reading your festival chip ..."], ["read-chip"]]],
+    ["FE.welcome$",    [["display", "Welcome to the festival!"], ["count-visitor", "festival"]]],
+    ["FE.reject-chip", [["display", "This chip is not valid"], ["beep", "3"]]]
+  ]
+}

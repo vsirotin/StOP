@@ -1,0 +1,12 @@
+{
+  "replacements": [
+    {
+      "fa": "CheckCoin",
+      "substitutable": [
+        "checking-weight",
+        "weight-bad"
+      ],
+      "substitute": []
+    }
+  ]
+}
