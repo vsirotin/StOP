@@ -1,0 +1,8 @@
+{
+  "Shop & Co": [
+    ["I",                "open",           "Shop:Waiting"],
+    ["Shop:Waiting",     "Shop>say \"hi\"", "Shop:Greeting",  "Shop.greet <loud>"],
+    ["Shop:Greeting",    "Shop>a&b",       "<<<",            "Shop.back"],
+    ["Shop:Waiting",     "close",          "E_Closed"]
+  ]
+}

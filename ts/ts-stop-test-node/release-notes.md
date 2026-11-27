@@ -1,5 +1,8 @@
 # ts-stop-test-node — Release notes
 
+## Version: 1.0.3 build 5
+test: Smoke test of the history target `<<<` through the SDK; the new SDK script `render-drawio.js` is in the list of shipped scripts (Refs #6).
+
 ## Version: 1.0.2 build 4
 doc: Added dev-scripts for local integration testing (clear-ts-stop-lib-and-sdk.sh).
 

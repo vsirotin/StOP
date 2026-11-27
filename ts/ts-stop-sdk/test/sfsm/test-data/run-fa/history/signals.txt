@@ -1,0 +1,12 @@
+# Signals for the turnstile with a service interrupt and the history target "<<<2".
+# A service during the coin check pops CheckCoin; after the self-test, "test-ok"
+# goes back two transitions and restores CheckCoin in "checking-form".
+# Without a commands file, each command consumes the next signal of this list.
+start
+coin
+weight-ok
+service
+service-done
+test-ok
+coin-ok
+push

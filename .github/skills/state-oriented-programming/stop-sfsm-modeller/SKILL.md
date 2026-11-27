@@ -3,7 +3,7 @@ name: stop-sfsm-modeller
 description: Transforms business model artifacts (state-machine.md, swimlanes.md, business-use-cases-trace.md) into an SFSM model (Stacked Finite State Machine) stored as sfsm.ext.json, then validates and tests the resulting model.
 metadata:
   author: vsirotin
-  version: "0.3"
+  version: "0.4"
 ---
 
 # SFSM Modeller from Business Model
@@ -25,8 +25,8 @@ The user must provide:
   - `business-use-cases-trace.md` — signal→state paths, one per use case.
 - A `sfsm-model/` directory path for output files.
 - `user-instructions.md` — optional project-specific instructions (read before processing).
-- The SFSM-SDK scripts directory (e.g., `ts/ts-stop/scripts/`).
-- The directory with SFSM tutorials (e.g. `ts/ts-stop/test/sfsm/tutorial/`).
+- The SFSM-SDK scripts directory (e.g., `ts/ts-stop-sdk/scripts/`, or `node_modules/@vsirotin/ts-stop-sdk/scripts/`).
+- The directory with SFSM tutorials (e.g. `ts/ts-stop-sdk/tutorial/`; their runnable examples are in `ts/ts-stop-lib/test/sfsm/tutorial/`).
 
 ---
 
@@ -296,6 +296,19 @@ The first business-model transition to process is `ON Coin inserted -> Weight Ch
 | A state where a component performs work (validation, checking, dispensing) | **Sub-FA** for that component | The component has its own entry/exit lifecycle and emits a result signal via a command |
 | A state that is merely a wait or flag (Locked, Unlocked, Service State) | **Plain state** in the parent FA | No component performs work; the state just waits for the next external signal |
 
+**When to use a history target `<<<n`.** When the business model says that the system, after an interruption, returns to *where it was* ("resume", "back to the previous state", "continue the interrupted operation"), do not write one return row per state that can be interrupted. Use a history target instead (tutorial chapter 2, §4.2):
+
+```json
+["*",           "Service Button>Service requested", "Maintenance", "Turnstile.stop"],
+["Maintenance", "Service Button>Service done",      "<<<",         "Turnstile.resume"]
+```
+
+- `<<<n` goes back **n recorded transitions** and restores the whole stack as it was, also a sub-FA that the interruption popped. Count n along the path of the interruption: one for each transition from the interrupted state up to the row with `<<<n` (`<<<` = `<<<1`); transitions that leave the stack unchanged (self-loops) are not counted.
+- The interrupting row is usually a joker row `["*", <signal>, ...]` in the FA that must survive the interruption (often the root); a sub-FA without a row for the signal is popped on the way.
+- The signal of the `<<<n` row is not forwarded; its command is sent.
+- Too little history (fewer than n transitions recorded, e.g. right after the start) is handled like a missing transition. If the business model allows the interrupting signal *during* the interruption, it adds a transition, and `<<<n` then goes back to the wrong place: note this in the transformation-trace and in an issue if the model does not exclude it.
+- In the transformation-trace, record the business-model transitions that were replaced by the history target.
+
 **Sub-FA push/pop lifecycle.** When a parent transition targets a sub-FA name (e.g. `Weight-checker`), the SFSM engine:
 
 1. **Pushes** the sub-FA onto the stack (its active state becomes the entry state `I`).
@@ -431,6 +444,7 @@ Run tests after processing each FA in `state-machine.md` when both of the follow
    Review the output trace **manually** by comparing it against the expected path in `business-use-cases-trace.md`. A test **passes** when:
    - The final state matches the last state in the trace path.
    - The state sequence in the output trace follows the expected flow (accounting for sub-FA push/pop intermediate steps).
+   - For every history target `<<<n`: at least one path interrupts a sub-FA (or a state other than the first one) and the line of the `<<<n` row in the trace leads back to the interrupted FA and state (e.g. `Turnstile:testing, test-ok, CheckCoin:checking-form, resume`).
 
    - If the test does not pass → investigate and fix before proceeding. If you cannot find a solution, or after 3 attempts no solution is found, generate an issue in `sfsm-model/issues/issue-NN.md` and stop processing.
 

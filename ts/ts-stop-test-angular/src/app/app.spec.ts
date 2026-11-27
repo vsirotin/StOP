@@ -28,4 +28,11 @@ describe('App (StOP library Angular smoke-test)', () => {
         // "start" signal must move the head state from 'I' to 'locked'
         expect(app.state).toBe('locked');
     });
+
+    it('test_app_history_back', () => {
+        const app = new App();
+
+        // "service-done" leads to "<<<": back to 'unlocked', where "service" interrupted
+        expect(app.stateAfterService).toBe('unlocked');
+    });
 });

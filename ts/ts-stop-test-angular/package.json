@@ -1,6 +1,6 @@
 {
   "name": "ts-stop-test-angular",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Simple Angular test app to verify the @vsirotin/ts-stop library loads and report its version",
   "private": true,
   "scripts": {
@@ -12,7 +12,7 @@
     "check": "npm i && npm run build"
   },
   "dependencies": {
-    "@vsirotin/ts-stop": "^3.14.0"
+    "@vsirotin/ts-stop": "^3.15.0"
   },
   "devDependencies": {
     "@angular/animations": "^20.3.29",

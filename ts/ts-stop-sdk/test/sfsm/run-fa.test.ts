@@ -223,4 +223,34 @@ describe("run-fa CLI", () => {
             expect(stderr).toContain("No signals found");
         });
     });
+
+    // -------------------------------------------------------------------------
+    // Scenario 3: History target "<<<2" (turnstile with a service interrupt)
+    //
+    //   FA:      Turnstile (root) + CheckCoin (sub-FA), rows of tutorial ch. 2 §4.2
+    //   Signals: a service during the coin check, the self-test, then "test-ok"
+    //   Output:  "test-ok" restores CheckCoin in "checking-form"; the coin check
+    //            continues and the turnstile unlocks
+    // -------------------------------------------------------------------------
+
+    describe("history target <<<2", () => {
+        const dir = path.join(testDataDir, "history");
+
+        it("test_runFaCli_history_restores_the_interrupted_sub_fa", () => {
+            const outputFile = path.join(tmpDir, "trace.txt");
+            const faFile = path.join(dir, "turnstile-fa.json");
+            const signalsFile = path.join(dir, "signals.txt");
+            const expectedFile = path.join(dir, "expected-trace.txt");
+
+            const { exitCode, stdout, stderr } = runFa([faFile, signalsFile, outputFile]);
+
+            expect(stderr).toBe("");
+            expect(exitCode).toBe(0);
+            expect(stdout).toContain("Final state: locked");
+
+            const result = fs.readFileSync(outputFile, "utf-8");
+            const expected = fs.readFileSync(expectedFile, "utf-8");
+            expect(result).toBe(expected);
+        });
+    });
 });

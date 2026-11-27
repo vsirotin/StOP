@@ -1,5 +1,8 @@
 # StOP Library (`@vsirotin/ts-stop`) — Release notes
 
+## Version: 3.15.1 build 118
+test: Tutorial example of the history target (turnstile with a service interrupt, `<<<2` and `<<<`): `test/sfsm/tutorial/2-2-1-history-target.test.ts`, 5 tests (Refs #6). The package content is unchanged.
+
 ## Version: 3.15.0 build 117
 feat: History target `<<<n` (go back n transitions) with a bounded history of stack configurations, option `SfsmOptions.historyDepth`, validator rule 15 (Refs #4, #5).
 fix: `VERSION` / `LIB_VERSION` equal the version of the package (3.14.1 reported 3.14.0); new test checks all version carriers.

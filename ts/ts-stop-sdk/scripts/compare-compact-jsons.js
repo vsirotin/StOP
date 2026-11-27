@@ -2,6 +2,7 @@
 /**
  * Compare two compact SFSM JSON files
  * Usage: node compare-compact-jsons.js <json-a> <json-b>
+ * Exit code: 0 if the files are identical, 1 if they differ or on an error
  */
 
 const fs = require('fs');
@@ -23,7 +24,10 @@ function main() {
     console.log(`File A: ${jsonAPath}`);
     console.log(`File B: ${jsonBPath}\n`);
     
-    compareJsons(jsonA, jsonB);
+    const identical = compareJsons(jsonA, jsonB);
+    if (!identical) {
+      process.exitCode = 1;
+    }
     
   } catch (err) {
     console.error('Error:', err.message);
@@ -125,12 +129,15 @@ function compareJsons(jsonA, jsonB) {
   console.log(`Total transitions: A=${totalTransitionsA}, B=${totalTransitionsB}`);
   console.log(`Total differences: ${totalDifferences}`);
   
-  if (totalDifferences === 0 && fasA.length === fasB.length && totalTransitionsA === totalTransitionsB) {
+  const identical = totalDifferences === 0 && missingInA.length === 0 && missingInB.length === 0
+    && totalTransitionsA === totalTransitionsB;
+  if (identical) {
     console.log('\n✓ FILES ARE IDENTICAL');
   } else {
     console.log('\n❌ FILES DIFFER');
   }
   console.log();
+  return identical;
 }
 
 function normalizeTransition(tr) {

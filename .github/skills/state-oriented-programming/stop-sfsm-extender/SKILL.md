@@ -9,7 +9,7 @@ description: >-
   skill for wiring the new commands into real components.
 metadata:
   author: vsirotin
-  version: "1.0"
+  version: "1.1"
 ---
 
 # SFSM Extension
@@ -27,6 +27,10 @@ performed by the `stop-sfsm-integrator` skill.
 >   Automata*. When a sub-FA appears as a target state of another FA, the
 >   engine *pushes* it onto the stack; reaching an exit state (`E_...`)
 >   *pops* it and forwards the triggering signal to the parent FA.
+> - **History target** — the target `<<<n` (`<<<` = `<<<1`) goes back n
+>   recorded transitions and restores the whole stack, e.g. to resume after an
+>   interruption without one return row per interrupted state (tutorial
+>   chapter 2, §4.2; modelling rules in the `stop-sfsm-modeller` skill).
 > - **Compact notation** — transitions as `[from, signal, to]` or
 >   `[from, signal, to, command]`, grouped per FA under the FA name.
 > - **Extended draft notation** — a semiformal notation used in drafts, where

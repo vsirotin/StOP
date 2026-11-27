@@ -15,6 +15,10 @@ Here are the rules the `Sfsm` engine actually implements, inclusive of the loggi
 5. If the transition's target state is an exit state (starts with `"E_"`):
    - **5.1** — if the current FA is the only one left on the stack (the root), it simply resets its own active state back to `"I"`;
    - **5.2** — otherwise, the current FA is popped off the stack, and the very same signal `s` is forwarded to the FA that is now the head, restarting this whole process (step 2) one level up.
+6. If the transition's target state is a **history target** `<<<n` (`<<<` is the same as `<<<1`, see chapter 2, §4.2), the engine restores the stack configuration (every FA on the stack with its active state) of n transitions back and removes these n entries from the history. The signal `s` is **not** forwarded; the command of the transition is sent (step 3). This step is logged with rule `"6"`.
+   - The configurations are recorded before every transition that changes the stack (a new active state, the pop of step 2.2.1, a push of step 4, a pop of step 5.2); transitions that leave the stack unchanged and the restore itself are not recorded. `SfsmOptions.historyDepth` bounds the number of recorded configurations (default 10, `0` switches the history off); the oldest one is dropped first.
+   - If fewer than n configurations are recorded, or the restored configuration has other FAs below the FA whose transition matched, the signal is handled as in step 2.2.2 (`byMissingTransition`) and nothing changes.
+   - A malformed target (`<<<0`, `<<<x`) throws an error; `FaValidator` reports it as rule 15.
 
 The engine logs every step of this process.
 

@@ -1,5 +1,8 @@
 # ts-stop-test-angular — Release notes
 
+## Version: 1.0.6 build 7
+test: Depends on `@vsirotin/ts-stop` `^3.15.0`; smoke test of the history target `<<<` (shown in the page, test `test_app_history_back`) (Refs #6).
+
 ## Version: 1.0.5 build 6
 doc: Verified the local ts-stop-lib integration scripts (clear/install-ts-stop-lib.sh) still work after the tsconfig moduleResolution change; test target passes with the locally built library.
 

@@ -32,6 +32,7 @@ To test with the local (not already published) version of `ts-stop-lib` (without
 1. Clear node_modules/@vsirotin/ts-stop manual or with script (from project directory):
 
 ```bash
+cd ts/ts-stop-test-angular
 bash dev-scripts/clear-ts-stop-lib.sh
 ```
 2. Install local version of @vsirotin/ts-stop  with script (from project directory):

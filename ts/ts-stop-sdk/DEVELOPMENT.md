@@ -1,12 +1,12 @@
 # StOP SDK (`@vsirotin/ts-stop-sdk`) — Development
 
-This is the developer-facing SDK for support of the StOP (State-Oriented Programming) software development paradigm. It provides the tutorials, skills for AI-Agents andCLI tools for creating, validating and using in production Stacked Finite Machines (SFSMs).
+This is the developer-facing SDK for support of the StOP (State-Oriented Programming) software development paradigm. It provides the tutorials, skills for AI-Agents and CLI tools for creating, validating and using in production Stacked Finite Machines (SFSMs).
 
 ## 1. Project description
 
 The SDK contains the non-core developer content of StOP:
 - **Tutorial** (`tutorial/`) — 5 chapters
-- **AI-agent skills** (`ai/skills/`) — 3 skills
+- **AI-agent skills** (`ai/skills/`) — 3 diagram skills and the `state-oriented-programming` skills
 - **CLI tools** (`scripts/`) — FA processing and validation utilities
 - **Node-only helpers** — `loadFAFromFile`, `loadFAFromURL` (in `src/`)
 - **Tests** — CLI and Node integration tests
@@ -42,8 +42,15 @@ npm run test:coverage
 ```
 
 The test suite covers the CLI tools (`run-fa`, `validate-fa`, `merge-fas`,
-`merge-fas-from-dir`) and the Node-only helpers (`loadFAFromFile`,
-`loadFAFromURL`).
+`merge-fas-from-dir`, `json-to-drawio`, `drawio-to-json`, `compare-compact-jsons`,
+`render-drawio`; its real rendering runs only where the draw.io VS Code extension
+and Chrome are installed, elsewhere it is skipped)
+and the Node-only helpers (`loadFAFromFile`, `loadFAFromURL`).
+
+The tests of the diagram tools (`test/sfsm/drawio-tools.test.ts`) check that the
+XML is well-formed, that every state and transition is in the diagram, the shape
+of history targets and the round trip JSON → draw.io → JSON. They cannot check
+the layout: see section 6.
 
 ## 5. Local integration testing
 
@@ -63,11 +70,89 @@ bash dev-scripts/install-ts-stop-lib.sh
 ```
 3. Process unit test (see section 4)
 
-## 6. Publishing
+## 6. Visual check of the diagram tools
 
-To publish (manually):
+The tests check the data of a diagram, not how it looks. After a change of
+`json-to-drawio.js` or `drawio-to-json.js`, a human tester checks both directions
+in draw.io (desktop app or https://app.diagrams.net).
+
+Test data: `test/sfsm/test-data/drawio/`
+- `turnstile-service.json` — the turnstile with the `CheckCoin` sub-FA and a
+  service interrupt with the history target `<<<2` (tutorial chapter 2);
+- `turnstile-service-short.json` — the same with `<<<`;
+- `special-names.json` — names with `&`, `"` and `<…>`.
+
+### 6.1 JSON → draw.io
 
 ```bash
 cd ts/ts-stop-sdk
+mkdir -p TMP/drawio-check
+for f in turnstile-service turnstile-service-short special-names; do
+  node scripts/json-to-drawio.js test/sfsm/test-data/drawio/$f.json TMP/drawio-check/$f.drawio
+done
+```
+
+Open each `.drawio` file of `ts/ts-stop-sdk/TMP/drawio-check/` in draw.io (in VS Code: click it in the
+Explorer, the draw.io extension opens it) and check. (`node scripts/render-drawio.js <file>.drawio <file>.png`
+renders a file to PNG with draw.io's own viewer from the draw.io VS Code extension, in headless Chrome;
+the agent skill `sfsm-compare-json-uml-diagram` uses it for a first look.)
+
+- [ ] The file opens without an error message.
+- [ ] Every FA is a container with its name (`Turnstile`, `CheckCoin`, `Shop & Co`); no state covers the name.
+- [ ] The initial state is a black dot; ordinary states are rounded boxes; the sub-FA
+      `CheckCoin` is a grey box inside `Turnstile`; exit states (`E_OK`, `E_Rejected`,
+      `E_Closed`) are circles with a thick border.
+- [ ] The history target is a small circle labelled `↶2` (`turnstile-service`) or
+      `↶` (`turnstile-service-short`, `special-names`), not a box labelled `<<<2`.
+- [ ] The joker row `["*", "service", …]` starts at a dashed box "any state (*)".
+- [ ] Every transition has an arrow and a readable label (signal, and target and
+      command if there is a command), e.g. `test-ok / <<<2:resume`. The parallel
+      transitions `CheckCoin → locked` show `weight-bad` and `form-bad` one below the other.
+- [ ] `special-names`: the labels show `Shop>say "hi"`, `Shop>a&b` and
+      `Shop.greet <loud>` literally (nothing is swallowed as HTML).
+- [ ] No state overlaps another state. (Lines are routed by draw.io and may cross
+      states or labels; note layouts that are hard to read, they are not errors.)
+
+### 6.2 draw.io → JSON
+
+1. In draw.io, open `TMP/drawio-check/turnstile-service.drawio`, move some states
+   and containers, and save it.
+2. Convert it back and compare:
+
+```bash
+node scripts/drawio-to-json.js TMP/drawio-check/turnstile-service.drawio TMP/drawio-check/back.json
+node scripts/compare-compact-jsons.js test/sfsm/test-data/drawio/turnstile-service.json TMP/drawio-check/back.json
+```
+
+- [ ] `compare-compact-jsons` prints `FILES ARE IDENTICAL` (exit code 0): moving
+      cells does not change the data.
+- [ ] Change the signal of one transition in draw.io (Edit Style, `sfsmSignal=…`),
+      save, convert again: `compare-compact-jsons` prints `FILES DIFFER` (exit code 1)
+      and names exactly this transition.
+- [ ] Draw a new arrow by hand (without SFSM style), save, convert again: the arrow
+      does not appear in the JSON (only cells with SFSM metadata are read).
+
+Remove `TMP/drawio-check` afterwards (it is ignored by git). The agent skill `sfsm-compare-json-uml-diagram`
+runs the automatic part of these checks.
+
+## 7. Publishing
+
+1. Build and test the SDK (sections 3 and 4) with the published version of
+   `@vsirotin/ts-stop` it depends on (`dependencies` in `package.json`).
+2. Check the visual check of section 6 if the diagram tools changed, and the
+   local integration test in `ts/ts-stop-test-node` (see its `DEVELOPMENT.md`).
+3. Update the version in `package.json`, `package-lock.json` (top level and
+   `packages[""]`) and `version.json`, and commit the change.
+4. Build from scratch (`lib/` is not in git, `npm publish` takes what is there)
+   and check the version and the files:
+
+```bash
+cd ts/ts-stop-sdk
+npm run clean && npm run build && npm publish --dry-run
+```
+
+5. Publish the package to npm:
+
+```bash
 npm publish --access public
 ```

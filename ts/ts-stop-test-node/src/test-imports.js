@@ -8,6 +8,7 @@
  *  - the SDK package (@vsirotin/ts-stop-sdk) resolves and exposes both the
  *    core library (re-exported from @vsirotin/ts-stop) and the Node-only
  *    loader helpers (loadFAFromFile / loadFAFromURL),
+ *  - the history target "<<<n" (library 3.15.0) works through the SDK,
  *  - the SDK ships its CLI tools, tutorial, and AI skills.
  */
 
@@ -24,6 +25,22 @@ try {
 
   if (typeof sdk.FaRunner !== 'function') throw new Error('FaRunner missing');
   console.log('✅ SDK exports FaRunner');
+
+  // History target "<<<": a service from any state, then back where it was
+  const sfsm = new sdk.Sfsm({
+    Turnstile: [
+      ['I', 'start', 'locked'],
+      ['locked', 'coin', 'unlocked'],
+      ['unlocked', 'push', 'locked'],
+      ['*', 'service', 'maintenance'],
+      ['maintenance', 'service-done', '<<<']
+    ]
+  });
+  for (const signal of ['start', 'coin', 'service', 'service-done']) sfsm.receiveSignal(signal);
+  if (sfsm.getHeadState() !== 'unlocked') {
+    throw new Error(`History target "<<<" not supported: state "${sfsm.getHeadState()}" instead of "unlocked"`);
+  }
+  console.log('✅ History target "<<<" returns to the interrupted state');
 
   // Verify the SDK package itself is present with its scripts/tutorial/skills
   const fs = require('fs');
@@ -42,7 +59,8 @@ try {
     'update-fa.js',
     'json-to-drawio.js',
     'drawio-to-json.js',
-    'compare-compact-jsons.js'
+    'compare-compact-jsons.js',
+    'render-drawio.js'
   ];
   const missingScripts = scripts.filter(script => !fs.existsSync(path.join(sdkPath, 'scripts', script)));
   if (missingScripts.length !== 0) {

@@ -15,6 +15,14 @@ PROJECTS=(
     "ts-stop-test-angular"
 )
 
+# Projects that are built ("npm run build") before their tests, as in CI: their
+# built lib/ is not in git, and the integration projects load it
+# (ts-stop-test-node uses ts-stop-sdk through file:../ts-stop-sdk).
+BUILD_PROJECTS=(
+    "ts-stop-lib"
+    "ts-stop-sdk"
+)
+
 # Projects that must not block a commit (reported as WARN, not FAILED).
 # Empty by default: every project in PROJECTS is mandatory.
 OPTIONAL_PROJECTS=()
@@ -44,9 +52,18 @@ for project in "${PROJECTS[@]}"; do
     echo "== TEST  $project"
     echo "=================================================================="
 
-    # ts-stop-lib / ts-stop-sdk: jest. Force single run, never watch.
     exit_code=0
-    if [[ -f "$project_dir/jest.config.js" || -f "$project_dir/jest.config.ts" ]]; then
+    for build_project in "${BUILD_PROJECTS[@]}"; do
+        if [[ "$build_project" == "$project" ]]; then
+            echo "== BUILD $project"
+            (cd "$project_dir" && npm run build --silent) || exit_code=$?
+        fi
+    done
+
+    # ts-stop-lib / ts-stop-sdk: jest. Force single run, never watch.
+    if [[ $exit_code -ne 0 ]]; then
+        echo "== BUILD FAILED $project (tests not run)"
+    elif [[ -f "$project_dir/jest.config.js" || -f "$project_dir/jest.config.ts" ]]; then
         (cd "$project_dir" && npm test --silent -- --ci --watchAll=false) || exit_code=$?
     else
         # Integration projects (plain node script, or `ng test`).
