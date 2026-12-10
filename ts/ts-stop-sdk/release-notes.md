@@ -1,5 +1,15 @@
 # StOP SDK (`@vsirotin/ts-stop-sdk`) — Release notes
 
+## Version: 3.16.0 build 119
+fix: `json-to-drawio`: a transition back to the initial state `I` (e.g. `["*", "*", "I"]` or a self-loop `["I", "tick", "I"]`) broke the ELK layout of its FA (the edge pointed to a node that does not exist; all states of the FA lay at one default position).
+fix: `drawio-to-json` lost every transition that ends at the initial state (the initial vertex has no `sfsmKey`); now it is the target `I`.
+feat: `json-to-drawio` layout without overlaps: ELK lays out the states, routes every transition orthogonally and places its label (label sizes estimated); the lines are drawn along ELK's routes (waypoints, ends fixed on the borders, also on ellipses), are children of their FA container and move with it; every box is sized for its name; self-loops are separate loops on the right of their state; labels on two lines (`signal`, `/ target:command`, a long second line broken after the colon); parallel transitions are separate lines.
+feat: `json-to-drawio` colours: every FA used as sub-FA has a light colour of its own; its box in every parent FA and the body of its own container have that colour (darker border); an FA that is no sub-FA is white; states stay white, labels have the colour of their FA as background.
+feat: `render-drawio --fa=<FA>` renders only the container of one FA (for reading the labels of a large diagram); an unknown FA exits with 1 and names the FAs of the diagram.
+test: #7 behaviour injection is temporarily off: its test `test/sfsm/validate-injection.test.ts` is excluded in `jest.config.js` (Refs #7).
+doc: Tutorial chapter 4 §4.8.3 and §4.8.9, DEVELOPMENT.md visual check (new test data `target-initial.json`, `sub-fa-shared.json`), AI skills `sfsm-json-to-uml-diagram` 2.4 (with lessons for changing `json-to-drawio`) and `sfsm-compare-json-uml-diagram` 2.4.
+test: `test/sfsm/drawio-tools.test.ts`: 18 new tests (transitions to `I`, no label covers a state, lines and labels inside their container, self-loops, line ends on ellipses, two-line labels, sub-FA colours, `render-drawio --fa`), test data `target-initial.json` and `sub-fa-shared.json`.
+
 ## Version: 3.15.0 build 118
 fix: Depends on `@vsirotin/ts-stop` `^3.15.0` (the lock file had 3.14.1, so `run-fa` and the other CLI tools did not know the history target `<<<n`) (Refs #6).
 fix: `json-to-drawio` writes valid XML for names with `<`, `&` and `"` (e.g. `<<<2`): every attribute is escaped, also `style`; labels are also HTML-escaped, because draw.io renders them as HTML.

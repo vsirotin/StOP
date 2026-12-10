@@ -1,5 +1,8 @@
 # StOP Library (`@vsirotin/ts-stop`) — Release notes
 
+## Version: 3.15.2 build 119
+test: #7 behaviour injection is temporarily off (interfaces, stubs and tests exist, no implementation yet): its tests (`test/sfsm/injection/`, `Sfsm.acceptedSignals`, `Sfsm.replaceDefinition`, tutorial `6-1-behaviour-injection`) are excluded in `jest.config.js` (Refs #7). No change of the library code.
+
 ## Version: 3.15.1 build 118
 test: Tutorial example of the history target (turnstile with a service interrupt, `<<<2` and `<<<`): `test/sfsm/tutorial/2-2-1-history-target.test.ts`, 5 tests (Refs #6). The package content is unchanged.
 

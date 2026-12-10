@@ -1,0 +1,17 @@
+{
+  "Player": [
+    ["I",      "load",   "Session"],
+    ["*",      "load",   "Session"],
+    ["*",      "reset",  "I",       "clear"],
+    ["*",      "play",   "Turns"],
+    ["*",      "*",      "I"]
+  ],
+  "Session": [
+    ["I",      "load",   "ready",   "init"],
+    ["ready",  "fail",   "E_Error"]
+  ],
+  "Turns": [
+    ["I",      "ready",  "I"],
+    ["I",      "tick",   "I",       "warn"]
+  ]
+}

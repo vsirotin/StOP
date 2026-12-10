@@ -3,7 +3,7 @@ name: sfsm-compare-json-uml-diagram
 description: Compare an SFSM FA definition JSON file against a draw.io UML state diagram and report every discrepancy, or check a conversion in either direction (JSON → draw.io, draw.io → JSON), including a look at the rendered diagram. Use when validating that a diagram matches its source JSON, or vice versa, or after running json-to-drawio / drawio-to-json. Combines json-to-drawio, drawio-to-json, compare-compact-jsons, validate-fa and render-drawio.
 metadata:
   author: vsirotin
-  version: "2.2"
+  version: "2.4"
 ---
 
 # Compare SFSM Compact JSON ↔ UML State Diagram (draw.io)
@@ -23,12 +23,12 @@ Ask for the file paths if they are not given: the compact JSON file and/or the `
 
 ## Workflow A: check a conversion JSON → draw.io
 
-1. Convert: `node scripts/json-to-drawio.js <in.json> <tmp>/out.drawio`. Exit code 0, no output on stderr.
+1. Convert: `node scripts/json-to-drawio.js <in.json> <tmp>/out.drawio`. Exit code 0, no output on stderr. A warning such as "ELK layout failed for <FA>" fails the check: that FA is not laid out (a bug of the script).
 2. Well-formed XML: `xmllint --noout <tmp>/out.drawio`. Any output is an error (e.g. an unescaped `<` of a history target `<<<n`). Without `xmllint`, parse the file with a strict XML parser (e.g. `@xmldom/xmldom`); `xml2js` is **not** strict enough.
 3. Convert back: `node scripts/drawio-to-json.js <tmp>/out.drawio <tmp>/back.json`.
 4. Compare: `node scripts/compare-compact-jsons.js <in.json> <tmp>/back.json`. Exit code 0 and `FILES ARE IDENTICAL`; exit code 1 and `FILES DIFFER` lists the missing and extra rows per FA.
 5. History targets: every distinct target `<<<` / `<<<n` of an FA is one vertex with `sfsmRole=history`, label `↶` / `↶n`, drawn as a small circle (`grep 'sfsmRole=history' <tmp>/out.drawio`).
-6. Look at it: `node scripts/render-drawio.js <tmp>/out.drawio <tmp>/out.png` renders the diagram with draw.io's own viewer (from the draw.io VS Code extension, in headless Chrome). Open the PNG (read the image) and go through the checklist of `ts-stop-sdk/DEVELOPMENT.md`, section "Visual check of the diagram tools", 6.1. Exit code 2 means that the extension or Chrome is missing: then the look is left to the human tester.
+6. Look at it: `node scripts/render-drawio.js <tmp>/out.drawio <tmp>/out.png` renders the diagram with draw.io's own viewer (from the draw.io VS Code extension, in headless Chrome). Open the PNG (read the image) and go through the checklist of `ts-stop-sdk/DEVELOPMENT.md`, section "Visual check of the diagram tools", 6.1. Exit code 2 means that the extension or Chrome is missing: then the look is left to the human tester. A large diagram is scaled down too far to read its labels: then render each FA on its own with `--fa=<FA>` (e.g. `--fa=PROCESS_EPISODE`) and look at each. Typical defects: a label on a state or on another label, a line through a state, states piled up at one position (layout failed), self-loops drawn flat, a slanted last segment at an ellipse, text running out of its shape, a sub-FA box in another colour than the body of its FA container.
 7. Report (see below). Name the visual check of `DEVELOPMENT.md` as the remaining human task if you could not render the diagram, or if the diagram is new: the agent's look does not replace the final check by a human.
 
 ## Workflow B: check a conversion draw.io → JSON
@@ -53,8 +53,9 @@ Ask for the file paths if they are not given: the compact JSON file and/or the `
 
 - A state, signal or command name containing `;` cannot be stored in a draw.io style and is cut off at the `;`.
 - The joker `*` as from-state is drawn as a dashed box "any state (*)" (`sfsmRole=joker`); its key stays `*`.
-- Parallel transitions (same source and target) share one line; their labels are placed one below the other.
-- The lines are routed by draw.io, not by the layout; they may cross states or labels.
+- Parallel transitions (same source and target) are separate lines with labels of their own.
+- The lines are routed by the layout (ELK), with estimated label sizes: a label a little wider than estimated may touch a line. Lines may cross each other.
+- `render-drawio.js` sizes the image by the top-level cells; for reading the labels of one FA of a large diagram use `--fa=<FA>`.
 
 ## Important note
 

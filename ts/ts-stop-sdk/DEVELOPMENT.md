@@ -80,38 +80,50 @@ Test data: `test/sfsm/test-data/drawio/`
 - `turnstile-service.json` — the turnstile with the `CheckCoin` sub-FA and a
   service interrupt with the history target `<<<2` (tutorial chapter 2);
 - `turnstile-service-short.json` — the same with `<<<`;
-- `special-names.json` — names with `&`, `"` and `<…>`.
+- `special-names.json` — names with `&`, `"` and `<…>`;
+- `target-initial.json` — transitions back to the initial state `I` (from the joker `*`,
+  also with the signal `*`) and self-loops of `I`;
+- `sub-fa-shared.json` — the sub-FA `Pay` used in two FAs (`Shop` and `Rent`).
 
 ### 6.1 JSON → draw.io
 
 ```bash
 cd ts/ts-stop-sdk
 mkdir -p TMP/drawio-check
-for f in turnstile-service turnstile-service-short special-names; do
+for f in turnstile-service turnstile-service-short special-names target-initial sub-fa-shared; do
   node scripts/json-to-drawio.js test/sfsm/test-data/drawio/$f.json TMP/drawio-check/$f.drawio
 done
 ```
 
 Open each `.drawio` file of `ts/ts-stop-sdk/TMP/drawio-check/` in draw.io (in VS Code: click it in the
 Explorer, the draw.io extension opens it) and check. (`node scripts/render-drawio.js <file>.drawio <file>.png`
-renders a file to PNG with draw.io's own viewer from the draw.io VS Code extension, in headless Chrome;
+renders a file to PNG with draw.io's own viewer from the draw.io VS Code extension, in headless Chrome,
+`--fa=<FA>` only one FA;
 the agent skill `sfsm-compare-json-uml-diagram` uses it for a first look.)
 
 - [ ] The file opens without an error message.
 - [ ] Every FA is a container with its name (`Turnstile`, `CheckCoin`, `Shop & Co`); no state covers the name.
 - [ ] The initial state is a black dot; ordinary states are rounded boxes; the sub-FA
-      `CheckCoin` is a grey box inside `Turnstile`; exit states (`E_OK`, `E_Rejected`,
-      `E_Closed`) are circles with a thick border.
+      `CheckCoin` is a light-coloured box inside `Turnstile`, and the body of the `CheckCoin`
+      container has the same colour (`Turnstile` itself is white); the states are white; exit states (`E_OK`, `E_Rejected`,
+      `E_Closed`) are circles (ellipses for long names) with a thick border; a line to
+      them ends on the ellipse, not beside it.
 - [ ] The history target is a small circle labelled `↶2` (`turnstile-service`) or
       `↶` (`turnstile-service-short`, `special-names`), not a box labelled `<<<2`.
 - [ ] The joker row `["*", "service", …]` starts at a dashed box "any state (*)".
-- [ ] Every transition has an arrow and a readable label (signal, and target and
-      command if there is a command), e.g. `test-ok / <<<2:resume`. The parallel
-      transitions `CheckCoin → locked` show `weight-bad` and `form-bad` one below the other.
+- [ ] Every transition has an arrow and a readable label next to its line (signal, and
+      target and command on a second line if there is a command), e.g. `test-ok` /
+      `/ <<<2:resume`. The parallel transitions `CheckCoin → locked` are two lines,
+      `weight-bad` and `form-bad`.
 - [ ] `special-names`: the labels show `Shop>say "hi"`, `Shop>a&b` and
       `Shop.greet <loud>` literally (nothing is swallowed as HTML).
-- [ ] No state overlaps another state. (Lines are routed by draw.io and may cross
-      states or labels; note layouts that are hard to read, they are not errors.)
+- [ ] No state overlaps another state, no label covers a state or another label, no line
+      crosses a state. (Lines may cross each other; note layouts that are hard to read.)
+- [ ] Moving an FA container moves its states and lines with it.
+- [ ] `target-initial`: the lines to `I` end at the black dot; the self-loops of `I` in
+      `Turns` are two separate loops on the right of the dot, each with its label.
+- [ ] `sub-fa-shared`: the boxes `Pay` in `Shop` and in `Rent` and the body of the `Pay`
+      container have one colour; `Rent` has another; `Shop` is white.
 
 ### 6.2 draw.io → JSON
 

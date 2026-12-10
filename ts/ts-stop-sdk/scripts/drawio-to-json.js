@@ -113,8 +113,8 @@ async function convertDrawioToJson(drawioContent) {
         continue;
       }
       
-      // Determine to state
-      const toState = targetCell.sfsmKey;
+      // Determine to state; an edge into the initial vertex is a transition back to "I"
+      const toState = targetCell.sfsmRole === 'initial' ? 'I' : targetCell.sfsmKey;
       if (!toState) continue;
       
       const signal = cellInfo.sfsmSignal;

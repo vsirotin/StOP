@@ -133,16 +133,19 @@ node scripts/json-to-drawio.js <input.json> <output.drawio>
 ```
 
 Converts a compact SFSM JSON file into a professional draw.io (.drawio) UML state diagram. Features:
-- **Hierarchical container layout**: Each FA rendered as a swimlane; sub-FAs as nested light-grey containers (100×60 px).
-- **ELK.js hierarchical layout**: Professional automatic positioning of states within each FA using Eclipse Layout Kernel.
+- **Hierarchical container layout**: Each FA rendered as a swimlane; sub-FAs as boxes in it.
+- **Sub-FA colours**: every FA used as sub-FA has a light colour of its own: its box in every parent FA and the body of its own container have that colour (a darker border), so the box and the diagram of a sub-FA are found together. An FA that is no sub-FA is white; states stay white.
+- **ELK.js layout** (Eclipse Layout Kernel, "layered", top-down) of each FA: states, orthogonal lines and the places of the labels. The label sizes are estimated and given to ELK, so no label covers a state or another label; every box is sized for its name. The lines are drawn along ELK's routes and are children of their FA container.
+- **Self-loops** (e.g. `["I", "tick", "I"]`) are drawn on the right of their state, one loop below the other, each with its label on its right.
+- **Labels**: `signal`, or `signal` and `/ target:command` on two lines (a long second line is broken after the colon).
 - **Vertical stacking**: Multiple FAs stacked without overlap with 30px spacing.
 - **SFSM metadata preservation**: All state roles, FA names, signals, and commands embedded in cell styles for round-trip conversion.
 - **Initial, plain, sub-FA, and exit states**: All SFSM state types rendered correctly with appropriate UML shapes.
 - **History targets**: a target `<<<` / `<<<n` is a small circle labelled `↶` / `↶n` (not the UML "H", which means "last active substate of a region").
-- **Joker state and parallel transitions**: the from-state `*` is a dashed box "any state (*)"; parallel transitions (same source and target) share a line, their labels are placed one below the other.
+- **Joker state and parallel transitions**: the from-state `*` is a dashed box "any state (*)"; parallel transitions (same source and target) are separate lines with labels of their own.
 - **Valid XML for any name**: every attribute is escaped (also `<` in `<<<n`); labels are HTML-escaped as well, because draw.io renders them as HTML.
 
-Output diagram can be opened in draw.io, inspected visually, and subjected to small manual adjustments (state/container repositioning, style tweaks) to achieve visual perfection without affecting the underlying SFSM data.
+Output diagram can be opened in draw.io, inspected visually, and subjected to small manual adjustments (state/container repositioning, style tweaks) without affecting the underlying SFSM data. A moved state keeps the waypoints of its lines; drag them or use draw.io's "Clear waypoints".
 
 #### 4.8.4 `drawio-to-json` — Extract compact FA JSON from UML diagram
 
@@ -190,17 +193,17 @@ Loads a compact or extended FA definition, feeds it the signals from `signals.tx
 #### 4.8.9 `render-drawio` — Render a diagram to PNG for a visual check
 
 ```bash
-node scripts/render-drawio.js <input.drawio> <output.png>
+node scripts/render-drawio.js <input.drawio> <output.png> [--fa=<FA>]
 node scripts/render-drawio.js --check
 ```
 
-Renders a draw.io diagram to PNG with draw.io's own viewer, taken from the draw.io VS Code extension (`hediet.vscode-drawio`), in headless Chrome; nothing is downloaded. Useful to look at a generated diagram without opening draw.io, e.g. for an AI agent. The viewer and Chrome are found automatically or given with `--viewer=` / `--chrome=` (environment `DRAWIO_VIEWER`, `CHROME_PATH`). Exit codes: 0 rendered, 1 error, 2 viewer or Chrome not found (the check can be skipped). `--check` only reports whether rendering is possible.
+Renders a draw.io diagram to PNG with draw.io's own viewer, taken from the draw.io VS Code extension (`hediet.vscode-drawio`), in headless Chrome; nothing is downloaded. Useful to look at a generated diagram without opening draw.io, e.g. for an AI agent. The viewer and Chrome are found automatically or given with `--viewer=` / `--chrome=` (environment `DRAWIO_VIEWER`, `CHROME_PATH`). Exit codes: 0 rendered, 1 error, 2 viewer or Chrome not found (the check can be skipped). `--check` only reports whether rendering is possible. `--fa=<FA>` renders only the container of that FA (a diagram of `json-to-drawio`), to read the labels of one FA of a large diagram; an unknown FA exits with 1 and names the FAs of the diagram.
 
 ### 4.9 AI skills for diagram generation and validation
 
 Three AI skills in the `ai-skills` directory automate common diagram workflows:
 
-- **`sfsm-json-to-uml-diagram`**: Wraps `json-to-drawio.js`. Use when you need to visualize an SFSM JSON definition as a professional draw.io UML state diagram. Generates hierarchical layout with nested sub-FAs and full metadata preservation. Note: the generated diagram is production-ready but may benefit from small manual repositioning of states or containers for optimal visual polish.
+- **`sfsm-json-to-uml-diagram`**: Wraps `json-to-drawio.js`. Use when you need to visualize an SFSM JSON definition as a professional draw.io UML state diagram. Generates hierarchical layout with nested sub-FAs and full metadata preservation. Note: the generated diagram is laid out without overlapping labels; a large FA may still benefit from small manual adjustments.
 
 - **`sfsm-uml-diagram-to-json`**: Wraps `drawio-to-json.js`. Use when you need to extract or reverse-convert a draw.io state diagram back to compact SFSM JSON (e.g., after hand-editing the diagram, or starting from a collaborator's visual design).
 

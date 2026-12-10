@@ -1,0 +1,19 @@
+{
+  "Shop": [
+    ["I",        "open",     "browsing"],
+    ["browsing", "checkout", "Pay"],
+    ["Pay",      "paid",     "E_Done"],
+    ["browsing", "rent",     "Rent"],
+    ["Rent",     "rented",   "E_Done"]
+  ],
+  "Rent": [
+    ["I",        "rent",     "choosing"],
+    ["choosing", "chosen",   "Pay"],
+    ["Pay",      "paid",     "E_Rented"]
+  ],
+  "Pay": [
+    ["I",        "checkout", "paying",  "startPayment"],
+    ["I",        "chosen",   "paying",  "startPayment"],
+    ["paying",   "ok",       "E_Paid"]
+  ]
+}
