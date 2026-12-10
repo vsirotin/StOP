@@ -10,12 +10,16 @@ This package contains the developer-facing content of the StOP SDK, and depends 
 
 ## What's included
 
-- **Tutorial** (`tutorial/`) — 6 chapters
-- **AI-agent skills** (`ai/skills/`) — 3 skills
+- **Tutorial** (`tutorial/`) — chapters 1–5; chapter 6 (behaviour injection) is a preview of a
+  planned feature, not implemented yet (#7)
+- **AI-agent skills** (`ai/skills/`) — the diagram skills `sfsm-json-to-uml-diagram`,
+  `sfsm-uml-diagram-to-json`, `sfsm-compare-json-uml-diagram`, and the skills of
+  `state-oriented-programming/` (business modelling, SFSM modelling and integration, user stories)
 - **CLI tools** (Node.js, `scripts/`)
   - reduce-fa, merge-fas, merge-fas-from-dir, update-fa, run-fa, validate-fa,
     extract-fa-from-draft, validate-whole-sfsm, extract-sfsm, validate-ext-sfsm,
-    gen-commands, json-to-drawio, drawio-to-json, compare-compact-jsons
+    gen-commands, json-to-drawio, drawio-to-json, compare-compact-jsons, render-drawio
+  - validate-injection belongs to the planned behaviour injection (#7) and is not implemented yet
 - **Node-only library helpers** — `loadFAFromFile` (uses `fs`)
 - **Tests** — CLI and Node integration tests
 
@@ -33,4 +37,4 @@ See [DEVELOPMENT.md](./DEVELOPMENT.md) for build, test, and publishing instructi
 
 ## License
 
-**[Apache 2.0](./LICENSE-PUBLIC.md)** 
+**[Apache 2.0](./LICENSE.md)** 

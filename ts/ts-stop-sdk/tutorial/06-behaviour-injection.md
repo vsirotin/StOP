@@ -1,5 +1,9 @@
 # StOP Tutorial. Chapter 6: Behaviour Injection
 
+> **Planned, not implemented yet** ([#7](https://github.com/vsirotin/StOP/issues/7)). This chapter describes the
+> behaviour injection as it is designed; the classes and the CLI tool `validate-injection` exist only as
+> interfaces and throw (or print) "not implemented". Do not use them yet.
+
 ## 6.1 Why inject behaviour?
 
 The SFSM of an application is designed, reviewed and tested together with its code. Sometimes

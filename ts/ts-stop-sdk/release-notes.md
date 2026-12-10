@@ -1,5 +1,8 @@
 # StOP SDK (`@vsirotin/ts-stop-sdk`) — Release notes
 
+## Version: 3.16.1 build 120
+doc: Tutorial chapter 6 (behaviour injection) and the README say that the behaviour injection is planned, not implemented yet (Refs #7); README: the skills shipped, `render-drawio` in the list of CLI tools, link to `LICENSE.md` corrected.
+
 ## Version: 3.16.0 build 119
 fix: `json-to-drawio`: a transition back to the initial state `I` (e.g. `["*", "*", "I"]` or a self-loop `["I", "tick", "I"]`) broke the ELK layout of its FA (the edge pointed to a node that does not exist; all states of the FA lay at one default position).
 fix: `drawio-to-json` lost every transition that ends at the initial state (the initial vertex has no `sfsmKey`); now it is the target `I`.

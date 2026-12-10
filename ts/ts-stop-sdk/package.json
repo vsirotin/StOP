@@ -1,6 +1,6 @@
 {
   "name": "@vsirotin/ts-stop-sdk",
-  "version": "3.16.0",
+  "version": "3.16.1",
   "description": "State Oriented Programming Software Development Kit — CLI tools, tutorials, skills and Node-only helpers. Depends on @vsirotin/ts-stop.",
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
