@@ -11,6 +11,7 @@ The git root is `StOP/`. GitHub repository: `vsirotin/StOP`.
 |-----------|---------|
 | `ts/` | The TypeScript implementation of StOP: four sub-projects (next section). |
 | `scripts/` | Workspace scripts: tests of all sub-projects, commit. |
+| `concept-stop_2_0/` | Concept of StOP 2.0, work in progress: proposal (mathematical model of the Moore SFSM, architecture) and its diagrams (`diagrams/`). |
 | `.github/skills/` | Rules for coding agents (see "Skills"). |
 | `.github/workflows/` | CI: build and tests of `ts-stop-lib` and `ts-stop-sdk`. |
 | `.github/hooks/` | Session hooks of GitHub Copilot. |
